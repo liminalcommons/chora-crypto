@@ -14,11 +14,11 @@ Security Properties:
 
 from __future__ import annotations
 
-import json
 import base64
+import json
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Any, List, Optional, Union
+from typing import Any
 
 import nacl.secret
 import nacl.utils
@@ -35,6 +35,7 @@ class EncryptedBlob:
 
     The blob is opaque to the server - it cannot read or modify content.
     """
+
     nonce: bytes
     ciphertext: bytes
 
@@ -43,7 +44,7 @@ class EncryptedBlob:
         return self.nonce + self.ciphertext
 
     @classmethod
-    def from_bytes(cls, data: bytes) -> "EncryptedBlob":
+    def from_bytes(cls, data: bytes) -> EncryptedBlob:
         """Deserialize from bytes."""
         nonce_size = nacl.secret.SecretBox.NONCE_SIZE
         if len(data) < nonce_size:
@@ -55,10 +56,10 @@ class EncryptedBlob:
 
     def to_base64(self) -> str:
         """Serialize to base64 string (for JSON transport)."""
-        return base64.b64encode(self.to_bytes()).decode('ascii')
+        return base64.b64encode(self.to_bytes()).decode("ascii")
 
     @classmethod
-    def from_base64(cls, data: str) -> "EncryptedBlob":
+    def from_base64(cls, data: str) -> EncryptedBlob:
         """Deserialize from base64 string."""
         return cls.from_bytes(base64.b64decode(data))
 
@@ -73,11 +74,12 @@ class EntityChange:
 
     Represents a create, update, or delete operation.
     """
+
     operation: str  # "create", "update", "delete"
     entity_id: str
     entity_type: str
     timestamp: str  # ISO format
-    data: Optional[dict] = None  # None for delete
+    data: dict | None = None  # None for delete
 
     def to_dict(self) -> dict:
         return {
@@ -89,7 +91,7 @@ class EntityChange:
         }
 
     @classmethod
-    def from_dict(cls, d: dict) -> "EntityChange":
+    def from_dict(cls, d: dict) -> EntityChange:
         return cls(
             operation=d["operation"],
             entity_id=d["entity_id"],
@@ -117,14 +119,14 @@ def encrypt_entity(entity: Any, key: Any) -> EncryptedBlob:
     key_bytes = _extract_key_bytes(key)
 
     # Serialize entity
-    if hasattr(entity, 'to_dict'):
+    if hasattr(entity, "to_dict"):
         entity_dict = entity.to_dict()
     elif isinstance(entity, dict):
         entity_dict = entity
     else:
         raise TypeError(f"Cannot serialize entity of type {type(entity)}")
 
-    plaintext = json.dumps(entity_dict, separators=(',', ':')).encode('utf-8')
+    plaintext = json.dumps(entity_dict, separators=(",", ":")).encode("utf-8")
 
     # Encrypt with random nonce
     box = nacl.secret.SecretBox(key_bytes)
@@ -138,7 +140,7 @@ def encrypt_entity(entity: Any, key: Any) -> EncryptedBlob:
     )
 
 
-def encrypt_changeset(changes: List[EntityChange], key: Any) -> EncryptedBlob:
+def encrypt_changeset(changes: list[EntityChange], key: Any) -> EncryptedBlob:
     """
     Encrypt a changeset (list of entity changes) for sync.
 
@@ -157,7 +159,7 @@ def encrypt_changeset(changes: List[EntityChange], key: Any) -> EncryptedBlob:
         "changes": [c.to_dict() for c in changes],
         "timestamp": datetime.utcnow().isoformat(),
     }
-    plaintext = json.dumps(changeset, separators=(',', ':')).encode('utf-8')
+    plaintext = json.dumps(changeset, separators=(",", ":")).encode("utf-8")
 
     # Encrypt with random nonce
     box = nacl.secret.SecretBox(key_bytes)
@@ -199,6 +201,6 @@ def _extract_key_bytes(key: Any) -> bytes:
     """Extract raw key bytes from various key types."""
     if isinstance(key, bytes):
         return key
-    if hasattr(key, 'key'):
+    if hasattr(key, "key"):
         return key.key
     raise TypeError(f"Cannot extract key from {type(key)}")

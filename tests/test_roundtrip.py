@@ -1,26 +1,26 @@
 """End-to-end roundtrip tests for encryption/decryption."""
 
-import pytest
 import tempfile
 from pathlib import Path
-from datetime import datetime
 
+import pytest
+
+from chora_crypto.decrypt import (
+    DecryptionError,
+    decrypt_changeset,
+    decrypt_entity,
+)
+from chora_crypto.encrypt import (
+    EntityChange,
+    encrypt_changeset,
+    encrypt_entity,
+)
 from chora_crypto.keys import (
     derive_master_key,
     derive_workspace_key,
     generate_workspace_key,
-    store_encrypted_key,
     load_encrypted_key,
-)
-from chora_crypto.encrypt import (
-    encrypt_entity,
-    encrypt_changeset,
-    EntityChange,
-)
-from chora_crypto.decrypt import (
-    decrypt_entity,
-    decrypt_changeset,
-    DecryptionError,
+    store_encrypted_key,
 )
 
 
@@ -30,7 +30,7 @@ class TestFullRoundtrip:
     def test_entity_roundtrip(self):
         """Entity survives encrypt → decrypt roundtrip."""
         # Setup keys
-        master_key, salt = derive_master_key("test-password")
+        master_key, _salt = derive_master_key("test-password")
         workspace_key = derive_workspace_key(master_key, "my-workspace")
 
         # Original entity
@@ -93,7 +93,7 @@ class TestFullRoundtrip:
 
         # Verify
         assert len(decrypted) == len(changes)
-        for orig, dec in zip(changes, decrypted):
+        for orig, dec in zip(changes, decrypted, strict=True):
             assert dec.operation == orig.operation
             assert dec.entity_id == orig.entity_id
             assert dec.entity_type == orig.entity_type
@@ -101,7 +101,7 @@ class TestFullRoundtrip:
 
     def test_key_storage_roundtrip(self):
         """Key survives store → load roundtrip."""
-        master_key, salt = derive_master_key("secure-password")
+        master_key, _salt = derive_master_key("secure-password")
         workspace_key = generate_workspace_key("my-workspace")
 
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -180,7 +180,7 @@ class TestFullRoundtrip:
         - Device B decrypts entity with same workspace key
         """
         # Both devices have same workspace key (shared during setup)
-        master_key, salt = derive_master_key("shared-password")
+        master_key, _salt = derive_master_key("shared-password")
         workspace_key = derive_workspace_key(master_key, "shared-workspace")
 
         # Device A encrypts
@@ -202,6 +202,7 @@ class TestFullRoundtrip:
 
         # Device B receives blob
         from chora_crypto.encrypt import EncryptedBlob
+
         received_blob = EncryptedBlob.from_base64(serialized)
 
         # Device B decrypts with same key

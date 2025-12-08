@@ -13,7 +13,7 @@ Security Properties:
 from __future__ import annotations
 
 import json
-from typing import Any, List, Type, TypeVar
+from typing import Any, TypeVar
 
 import nacl.secret
 from nacl.exceptions import CryptoError
@@ -30,17 +30,14 @@ class DecryptionError(Exception):
     - Data has been tampered with
     - Data is corrupted
     """
+
     pass
 
 
-T = TypeVar('T')
+T = TypeVar("T")
 
 
-def decrypt_entity(
-    blob: EncryptedBlob,
-    key: Any,
-    entity_class: Type[T] = None
-) -> T:
+def decrypt_entity(blob: EncryptedBlob, key: Any, entity_class: type[T] | None = None) -> T:
     """
     Decrypt an entity from an encrypted blob.
 
@@ -68,28 +65,23 @@ def decrypt_entity(
     try:
         plaintext = box.decrypt(encrypted)
     except CryptoError as e:
-        raise DecryptionError(
-            "Decryption failed: wrong key or tampered data"
-        ) from e
+        raise DecryptionError("Decryption failed: wrong key or tampered data") from e
 
     # Deserialize
     try:
-        entity_dict = json.loads(plaintext.decode('utf-8'))
+        entity_dict = json.loads(plaintext.decode("utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError) as e:
         raise DecryptionError("Decryption succeeded but data is invalid JSON") from e
 
     # Return dict or convert to entity class
     if entity_class is None:
         return entity_dict
-    if hasattr(entity_class, 'from_dict'):
-        return entity_class.from_dict(entity_dict)
+    if hasattr(entity_class, "from_dict"):
+        return entity_class.from_dict(entity_dict)  # type: ignore[attr-defined]
     raise TypeError(f"{entity_class} has no from_dict method")
 
 
-def decrypt_changeset(
-    blob: EncryptedBlob,
-    key: Any
-) -> List[EntityChange]:
+def decrypt_changeset(blob: EncryptedBlob, key: Any) -> list[EntityChange]:
     """
     Decrypt a changeset from an encrypted blob.
 
@@ -111,13 +103,11 @@ def decrypt_changeset(
     try:
         plaintext = box.decrypt(encrypted)
     except CryptoError as e:
-        raise DecryptionError(
-            "Decryption failed: wrong key or tampered data"
-        ) from e
+        raise DecryptionError("Decryption failed: wrong key or tampered data") from e
 
     # Deserialize
     try:
-        changeset = json.loads(plaintext.decode('utf-8'))
+        changeset = json.loads(plaintext.decode("utf-8"))
     except (json.JSONDecodeError, UnicodeDecodeError) as e:
         raise DecryptionError("Decryption succeeded but data is invalid JSON") from e
 
@@ -154,9 +144,7 @@ def decrypt_raw(blob: EncryptedBlob, key: Any) -> bytes:
     try:
         return box.decrypt(encrypted)
     except CryptoError as e:
-        raise DecryptionError(
-            "Decryption failed: wrong key or tampered data"
-        ) from e
+        raise DecryptionError("Decryption failed: wrong key or tampered data") from e
 
 
 def verify_blob(blob: EncryptedBlob, key: Any) -> bool:
@@ -183,6 +171,6 @@ def _extract_key_bytes(key: Any) -> bytes:
     """Extract raw key bytes from various key types."""
     if isinstance(key, bytes):
         return key
-    if hasattr(key, 'key'):
+    if hasattr(key, "key"):
         return key.key
     raise TypeError(f"Cannot extract key from {type(key)}")

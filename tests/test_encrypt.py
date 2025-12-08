@@ -1,16 +1,17 @@
 """Tests for entity and changeset encryption."""
 
-import pytest
 from datetime import datetime
 
-from chora_crypto.keys import derive_master_key, generate_workspace_key
+import pytest
+
 from chora_crypto.encrypt import (
-    encrypt_entity,
-    encrypt_changeset,
-    encrypt_raw,
     EncryptedBlob,
     EntityChange,
+    encrypt_changeset,
+    encrypt_entity,
+    encrypt_raw,
 )
+from chora_crypto.keys import derive_master_key, generate_workspace_key
 
 
 class TestEncryptedBlob:

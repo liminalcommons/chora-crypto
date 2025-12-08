@@ -18,8 +18,12 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = [
-    "pytest>=7.0.0",
-    "pytest-cov>=4.0.0",
+    "pytest>=7.4",
+    "pytest-cov>=4.0",
+    "ruff>=0.8",
+    "mypy>=1.7",
+    "bandit>=1.7",
+    "pre-commit>=3.6",
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -28,3 +32,34 @@ packages = ["src/chora_crypto"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
+addopts = "--cov=src/chora_crypto --cov-report=term-missing --cov-fail-under=80"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = [
+    "E",      # pycodestyle errors
+    "F",      # pyflakes
+    "I",      # isort
+    "B",      # flake8-bugbear
+    "S",      # flake8-bandit
+    "UP",     # pyupgrade
+    "RUF",    # ruff-specific
+]
+ignore = ["S101", "S105", "S106"]  # assert, hardcoded passwords OK in tests
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = false
+warn_unused_configs = true
+disallow_untyped_defs = false
+check_untyped_defs = true
+ignore_missing_imports = true
+
+[tool.bandit]
+exclude_dirs = ["tests"]

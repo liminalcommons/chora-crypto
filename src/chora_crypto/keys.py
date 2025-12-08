@@ -18,20 +18,17 @@ Security Properties:
 
 from __future__ import annotations
 
-import os
-import json
 import base64
+import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
+import nacl.encoding
+import nacl.hash
 import nacl.pwhash.argon2id
 import nacl.secret
 import nacl.utils
-import nacl.hash
-import nacl.encoding
 from nacl.exceptions import CryptoError
-
 
 # Argon2id parameters (libsodium defaults for sensitive data)
 ARGON2_OPS_LIMIT = nacl.pwhash.argon2id.OPSLIMIT_SENSITIVE
@@ -50,6 +47,7 @@ class MasterKey:
     This key is used to encrypt/decrypt workspace keys.
     It should be derived once per session and held in memory.
     """
+
     key: bytes
 
     def __post_init__(self):
@@ -71,6 +69,7 @@ class WorkspaceKey:
     Encrypted at rest using master key.
     Used to encrypt/decrypt entity data for sync.
     """
+
     key: bytes
     workspace_id: str
 
@@ -85,7 +84,7 @@ class WorkspaceKey:
         return f"WorkspaceKey({self.workspace_id})"
 
 
-def derive_master_key(password: str, salt: Optional[bytes] = None) -> tuple[MasterKey, bytes]:
+def derive_master_key(password: str, salt: bytes | None = None) -> tuple[MasterKey, bytes]:
     """
     Derive master key from password using Argon2id.
 
@@ -114,7 +113,7 @@ def derive_master_key(password: str, salt: Optional[bytes] = None) -> tuple[Mast
     # Argon2id key derivation
     key = nacl.pwhash.argon2id.kdf(
         KEY_SIZE,
-        password.encode('utf-8'),
+        password.encode("utf-8"),
         salt,
         opslimit=ARGON2_OPS_LIMIT,
         memlimit=ARGON2_MEM_LIMIT,
@@ -123,10 +122,7 @@ def derive_master_key(password: str, salt: Optional[bytes] = None) -> tuple[Mast
     return MasterKey(key=key), salt
 
 
-def derive_workspace_key(
-    master_key: MasterKey,
-    workspace_id: str
-) -> WorkspaceKey:
+def derive_workspace_key(master_key: MasterKey, workspace_id: str) -> WorkspaceKey:
     """
     Derive workspace-specific key from master key.
 
@@ -142,7 +138,7 @@ def derive_workspace_key(
     """
     # Use BLAKE2b as key derivation function
     # Context: "chora-ws-key" + workspace_id
-    context = f"chora-ws-key:{workspace_id}".encode('utf-8')
+    context = f"chora-ws-key:{workspace_id}".encode()
 
     # BLAKE2b with key and personalization
     # Use RawEncoder to get raw bytes (default is HexEncoder)
@@ -173,11 +169,7 @@ def generate_workspace_key(workspace_id: str) -> WorkspaceKey:
     return WorkspaceKey(key=key, workspace_id=workspace_id)
 
 
-def store_encrypted_key(
-    path: Path,
-    workspace_key: WorkspaceKey,
-    master_key: MasterKey
-) -> None:
+def store_encrypted_key(path: Path, workspace_key: WorkspaceKey, master_key: MasterKey) -> None:
     """
     Store workspace key encrypted with master key.
 
@@ -203,22 +195,19 @@ def store_encrypted_key(
     data = {
         "version": 1,
         "workspace_id": workspace_key.workspace_id,
-        "encrypted_key": base64.b64encode(encrypted).decode('ascii'),
+        "encrypted_key": base64.b64encode(encrypted).decode("ascii"),
     }
 
     # Ensure directory exists
     path.parent.mkdir(parents=True, exist_ok=True)
 
     # Write atomically
-    temp_path = path.with_suffix('.tmp')
-    temp_path.write_text(json.dumps(data, indent=2), encoding='utf-8')
+    temp_path = path.with_suffix(".tmp")
+    temp_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
     temp_path.replace(path)
 
 
-def load_encrypted_key(
-    path: Path,
-    master_key: MasterKey
-) -> WorkspaceKey:
+def load_encrypted_key(path: Path, master_key: MasterKey) -> WorkspaceKey:
     """
     Load and decrypt workspace key.
 
@@ -235,7 +224,7 @@ def load_encrypted_key(
         ValueError: If file format is invalid
     """
     # Read stored data
-    data = json.loads(path.read_text(encoding='utf-8'))
+    data = json.loads(path.read_text(encoding="utf-8"))
 
     if data.get("version") != 1:
         raise ValueError(f"Unsupported key file version: {data.get('version')}")
@@ -279,8 +268,8 @@ def hash_workspace_id(workspace_id: str) -> str:
         Base64-encoded hash (URL-safe)
     """
     h = nacl.hash.blake2b(
-        workspace_id.encode('utf-8'),
+        workspace_id.encode("utf-8"),
         digest_size=16,  # 128 bits is enough for identification
         encoder=nacl.encoding.RawEncoder,
     )
-    return base64.urlsafe_b64encode(h).decode('ascii').rstrip('=')
+    return base64.urlsafe_b64encode(h).decode("ascii").rstrip("=")

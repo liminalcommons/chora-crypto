@@ -1,21 +1,22 @@
 """Tests for key derivation and storage."""
 
-import pytest
-from pathlib import Path
 import tempfile
+from pathlib import Path
+
+import pytest
+from nacl.exceptions import CryptoError
 
 from chora_crypto.keys import (
+    KEY_SIZE,
+    MasterKey,
+    WorkspaceKey,
     derive_master_key,
     derive_workspace_key,
     generate_workspace_key,
-    store_encrypted_key,
-    load_encrypted_key,
     hash_workspace_id,
-    MasterKey,
-    WorkspaceKey,
-    KEY_SIZE,
+    load_encrypted_key,
+    store_encrypted_key,
 )
-from nacl.exceptions import CryptoError
 
 
 class TestMasterKeyDerivation:
@@ -69,7 +70,7 @@ class TestWorkspaceKeyDerivation:
 
     def test_same_inputs_same_key(self):
         """Same master key and workspace ID produce same key."""
-        master_key, salt = derive_master_key("test-password")
+        master_key, _salt = derive_master_key("test-password")
         ws_key1 = derive_workspace_key(master_key, "workspace-1")
         ws_key2 = derive_workspace_key(master_key, "workspace-1")
         assert ws_key1.key == ws_key2.key
