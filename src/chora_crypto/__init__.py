@@ -34,9 +34,37 @@ from .ssh_keys import (
     parse_ssh_private_key,
     parse_ssh_public_key,
 )
+from .invitation import (
+    Invitation,
+    InvitationError,
+    GitHubKeyNotFoundError,
+    create_invitation,
+    decrypt_invitation,
+    fetch_github_ssh_key,
+    list_circle_members,
+    list_pending_invites,
+    get_default_access_dir,
+    get_default_private_key,
+)
+from .keyring import (
+    CircleBinding,
+    Identity,
+    Keyring,
+    SyncPolicy,
+    create_keyring,
+    load_keyring,
+    save_keyring,
+    get_default_keyring_path,
+)
+
+# Primitives registration (optional - requires chora-kernel)
+# Import to register primitives: from chora_crypto import primitives
+from . import primitives as _primitives_module
+PRIMITIVES_REGISTERED = _primitives_module.PRIMITIVES_REGISTERED
 
 __version__ = "0.1.0"
 __all__ = [
+    # Encryption/decryption
     "DecryptionError",
     "EncryptedBlob",
     "MasterKey",
@@ -59,4 +87,26 @@ __all__ = [
     "parse_ssh_private_key",
     "parse_ssh_public_key",
     "store_encrypted_key",
+    # Invitation flow
+    "Invitation",
+    "InvitationError",
+    "GitHubKeyNotFoundError",
+    "create_invitation",
+    "decrypt_invitation",
+    "fetch_github_ssh_key",
+    "list_circle_members",
+    "list_pending_invites",
+    "get_default_access_dir",
+    "get_default_private_key",
+    # Keyring
+    "CircleBinding",
+    "Identity",
+    "Keyring",
+    "SyncPolicy",
+    "create_keyring",
+    "load_keyring",
+    "save_keyring",
+    "get_default_keyring_path",
+    # Primitives
+    "PRIMITIVES_REGISTERED",
 ]
